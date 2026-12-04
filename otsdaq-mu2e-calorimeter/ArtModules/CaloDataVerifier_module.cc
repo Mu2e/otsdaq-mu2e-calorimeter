@@ -396,7 +396,7 @@ void mu2e::CaloDataVerifier::processCaloData(mu2e::DTCEventFragment& eventFragme
 						ss_wf_hex << std::hex << std::setw(8) << std::setfill('0') << sample << std::dec << " ";
 					TLOG(TLVL_DEBUG + 6) << "Counters (hex):\n" << ss_wf_hex.str();
 
-				}                         // end of hit loop
+				}  // end of hit loop
 			} else if(data_type_ == 3) {  /////// EMULATED COUNTERS ///////
 				auto caloHits = caloDecoder.GetEmulatedCountersData(iroc);
 				uint nHits    = caloHits->size();

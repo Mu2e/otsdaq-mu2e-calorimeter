@@ -19,7 +19,7 @@
 #include <iostream>
 #include <string>
 #include "TH1.h"
-#include "trace.h"
+#include "TRACE/trace.h"
 
 namespace mu2e {
 class testFragments;

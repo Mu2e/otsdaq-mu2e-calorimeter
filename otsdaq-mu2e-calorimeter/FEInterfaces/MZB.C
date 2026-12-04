@@ -34,7 +34,7 @@ uint8_t* MZB_Encode_CMD_Command_raw(MZB_OSCMDCODE_t cmdCode, float* params) {
 #else
 		}
 #endif
-		cmdReq;
+		         cmdReq;
 		unsigned chksum;
 #ifdef GNU_COMP
 		// } __attribute__((packed, aligned(4)))
