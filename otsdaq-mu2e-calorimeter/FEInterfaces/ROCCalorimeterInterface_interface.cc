@@ -1307,8 +1307,8 @@ void ROCCalorimeterInterface::configure(void) try {
 	SetBoardVoltages(true);
 	SetBoardVoltages(true);
 
-	writeRegister(ROC_ADDRESS_MASK_A, 1023);
-	writeRegister(ROC_ADDRESS_MASK_B, 1023);
+	writeRegister(ROC_ADDRESS_MASK_A, boardConfig_.rocMaskA());
+	writeRegister(ROC_ADDRESS_MASK_B, boardConfig_.rocMaskB());
 
 	// Set long waveforms
 	//writeRegister(ROC_ADDRESS_HIT_LENGTH, 60);
@@ -2462,8 +2462,7 @@ void ROCCalorimeterInterface::SetBoardVoltages(bool hvonoff, int boardID, std::s
 		float vbias[20];
 
 		for(int ichan = 0; ichan < 20; ichan++) {
-			const bool channelIsGood = (boardConfig_.channels[ichan].channelStatus == "good");
-			vbias[ichan]             = channelIsGood ? boardConfig_.channels[ichan].voltage : 0.0f;
+			vbias[ichan] = boardConfig_.channels[ichan].isMasked() ? 0.0f : boardConfig_.channels[ichan].voltage;
 
 			__COUT_INFO__ << "Board " << boardID << " ch " << ichan << " voltage " << vbias[ichan] << " requested " << boardConfig_.channels[ichan].voltage << " status "
 			              << boardConfig_.channels[ichan].channelStatus << " type " << boardConfig_.channels[ichan].sensorType << __E__;

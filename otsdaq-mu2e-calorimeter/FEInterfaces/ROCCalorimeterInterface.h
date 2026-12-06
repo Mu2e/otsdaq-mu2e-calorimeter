@@ -223,6 +223,8 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 		std::string channelStatus = "undefined";
 
 		bool isPinDiode() const { return sensorType == "PIN-DIODE"; }
+		// Channels not flagged "good" (dead, hot, undefined, ...) are masked: bias 0 and disabled in the ROC mask registers
+		bool isMasked() const { return channelStatus != "good"; }
 	};
 
 	struct CaloBoardConfig
@@ -242,6 +244,20 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 		std::string mzbCalibrationRecordUID;
 
 		std::array<CaloChannelConfig, 20> channels;
+
+		// ROC MASK_A (ch 0-9) / MASK_B (ch 10-19), bit = 1 means channel enabled
+		uint16_t rocMaskA() const { return enabledBits_(0); }
+		uint16_t rocMaskB() const { return enabledBits_(10); }
+
+	  private:
+		uint16_t enabledBits_(int firstChannel) const
+		{
+			uint16_t mask = 0;
+			for(int i = 0; i < 10; ++i)
+				if(!channels[firstChannel + i].isMasked())
+					mask |= (1 << i);
+			return mask;
+		}
 	};
 
 	void updateBoardIdFromSerial_();
