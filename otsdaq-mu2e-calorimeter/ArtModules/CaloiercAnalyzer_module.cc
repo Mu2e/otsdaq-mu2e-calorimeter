@@ -194,8 +194,7 @@ TFitResultPtr mu2e::CaloiercAnalyzer::fit_waveform(TGraph* graph, int sipm_id) {
 
 	double xmin     = thisSpline->GetXmin();
 	double xmax     = thisSpline->GetXmax();
-	TF1*   f_spline = new TF1(
-        "f_spline", [&](double* x, double* par) { return par[0] * thisSpline->Eval(x[0] - par[1]) + par[2]; }, 0., 19., 3);
+	TF1*   f_spline = new TF1("f_spline", [&](double* x, double* par) { return par[0] * thisSpline->Eval(x[0] - par[1]) + par[2]; }, 0., 19., 3);
 	f_spline->SetParNames("scale", "tpeak offset", "ped offset", "roc", "chan");
 	f_spline->SetNpx(10000);
 	f_spline->SetRange(xmin, xmax);
