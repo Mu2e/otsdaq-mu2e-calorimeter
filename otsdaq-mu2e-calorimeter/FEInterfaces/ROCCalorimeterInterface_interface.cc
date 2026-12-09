@@ -2260,9 +2260,9 @@ std::string ROCCalorimeterInterface::getFirmwareInventoryRow(void) {
 	auto bcd16 = [](uint16_t v) { return ((v >> 12) & 0xF) * 1000 + ((v >> 8) & 0xF) * 100 + ((v >> 4) & 0xF) * 10 + (v & 0xF); };
 	auto bcd8  = [](uint8_t v) { return ((v >> 4) & 0xF) * 10 + (v & 0xF); };
 	auto hex4  = [](uint16_t v) {
-        std::stringstream s;
-        s << "0x" << std::hex << std::setw(4) << std::setfill('0') << v << std::dec;
-        return s.str();
+		std::stringstream s;
+		s << "0x" << std::hex << std::setw(4) << std::setfill('0') << v << std::dec;
+		return s.str();
 	};
 	auto dateString = [&](uint16_t hi, uint16_t lo) {
 		if(isAnyTimeout({hi, lo}))
@@ -3415,7 +3415,7 @@ TableVersion ROCCalorimeterInterface::CreateGlobalROCTable(std::ostream& os, boo
 				}
 			}
 		}  // end roc cache and read loop
-	}      // end Step 1. read all board IDs and cache all local ROC config values
+	}  // end Step 1. read all board IDs and cache all local ROC config values
 
 	os << "\n\n";  // spacer;
 

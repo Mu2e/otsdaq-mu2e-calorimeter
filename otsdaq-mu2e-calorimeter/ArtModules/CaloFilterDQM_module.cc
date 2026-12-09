@@ -328,7 +328,7 @@ void mu2e::CaloFilterDQM::processCaloData(mu2e::DTCEventFragment& eventFragment)
 				nEventCaloHits++;
 			}
 		}  // loop over ROCs
-	}      // loop over subevents (DTCs)
+	}  // loop over subevents (DTCs)
 
 	if(failedEvent && print_dump_) {
 		std::cout << "======================================================\n";

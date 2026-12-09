@@ -1,6 +1,6 @@
+#include "TRACE/trace.h"
 #include "artdaq-mu2e/Generators/Mu2eEventReceiverBase.hh"
 #include "artdaq/Generators/GeneratorMacros.hh"
-#include "trace.h"
 
 #include "artdaq/DAQdata/Globals.hh"
 #include "canvas/Utilities/Exception.h"
