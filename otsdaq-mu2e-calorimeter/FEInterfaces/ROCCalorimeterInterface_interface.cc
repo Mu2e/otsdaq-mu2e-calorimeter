@@ -2718,8 +2718,8 @@ void ROCCalorimeterInterface::SetLaserTrigger(__ARGS__) {
 			writeRegister(ROC_ADDRESS_LASER_SOURCE, source);
 			writeRegister(ROC_ADDRESS_LASER_PRESCALE, prescale);
 			if(hasWidth) {
-				writeRegister(ROC_ADDRESS_LASER_WIDTH, width);
-				writeRegister(ROC_ADDRESS_LASER_DELAY, delay);
+				writeRegister(ROC_ADDRESS_LASER_PULSE_WIDTH, width);
+				writeRegister(ROC_ADDRESS_LASER_PULSE_DELAY, delay);
 			}
 		}
 		const uint16_t masterRead   = readRegister(ROC_ADDRESS_LASER_MASTER) & 0x1;
@@ -2739,9 +2739,9 @@ void ROCCalorimeterInterface::SetLaserTrigger(__ARGS__) {
 		bool mismatch = masterRead != (master ? 1 : 0) || sourceRead != source || prescaleRead != prescale;
 
 		if(hasWidth) {
-			const uint16_t widthRead = readRegister(ROC_ADDRESS_LASER_WIDTH);
-			const uint16_t delayRead = readRegister(ROC_ADDRESS_LASER_DELAY);
-			const uint16_t countRead = readRegister(ROC_ADDRESS_LASER_COUNT);
+			const uint16_t widthRead = readRegister(ROC_ADDRESS_LASER_PULSE_WIDTH);
+			const uint16_t delayRead = readRegister(ROC_ADDRESS_LASER_PULSE_DELAY);
+			const uint16_t countRead = readRegister(ROC_ADDRESS_LASER_PULSE_COUNT);
 			const uint32_t widthTicks = std::min<uint32_t>(std::max<uint32_t>(widthRead, 1), 2000);
 			os << "width    (172)  read " << widthRead;
 			if(!readOnly)

@@ -92,9 +92,9 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
         ROC_ADDRESS_LASER_SOURCE             = 156,  // bit 0: 0 = heartbeat EVT_MODE[16], 1 = EW tag prescale
         ROC_ADDRESS_LASER_PRESCALE           = 157,  // laser window when EW tag mod N = 0, 0 = never
         // laser pulse length, delay and counter; firmware 1.16 and later
-        ROC_ADDRESS_LASER_WIDTH              = 172,  // pulse length in 5 ns ticks, 0 counts as 1, above 2000 as 2000 (10 us); reset 400
-        ROC_ADDRESS_LASER_DELAY              = 173,  // pulse starts DELAY + 1 ticks (5 ns) after the event window marker; reset 0
-        ROC_ADDRESS_LASER_COUNT              = 174,  // read only: pulses emitted, 16 bit, wraps
+        ROC_ADDRESS_LASER_PULSE_WIDTH        = 172,  // pulse length in 5 ns ticks, 0 counts as 1, above 2000 as 2000 (10 us); reset 400
+        ROC_ADDRESS_LASER_PULSE_DELAY        = 173,  // pulse starts DELAY + 1 ticks (5 ns) after the event window marker; reset 0
+        ROC_ADDRESS_LASER_PULSE_COUNT        = 174,  // read only: pulses emitted, 16 bit, wraps
 
         ROC_ADDRESS_CHTYPE_0                 = 160,  // channel type -> DET field of the hits, 2 bits/channel: ch 0-7
         ROC_ADDRESS_CHTYPE_1                 = 161,  //   ch 8-15
