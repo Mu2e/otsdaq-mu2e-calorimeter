@@ -199,6 +199,17 @@ ROCCalorimeterInterface::ROCCalorimeterInterface(const std::string& rocUID, cons
 	                        std::vector<std::string>{"Status"},                                                                 // output parameters
 	                        1);                                                                                                 // requiredUserPermissions
 
+	registerFEMacroFunction("Set Laser Trigger",
+	                        static_cast<FEVInterface::frontEndMacroFunction_t>(&ROCCalorimeterInterface::SetLaserTrigger),
+	                        std::vector<std::string>{"Only read, write nothing? [bool, Default := 0]",
+	                                                 "Laser master: this ROC drives the laser pulse [bool, Default := 0]",
+	                                                 "Laser source: 0 = heartbeat EVT_MODE[16], 1 = EW tag prescale [Default := 0]",
+	                                                 "Laser prescale N: pulse when EW tag mod N = 0, 0 = never [0-65535, Default := 0]",
+	                                                 "Laser width in 5 ns ticks: 0 counts as 1, above 2000 as 2000 = 10 us [Default := 400 = 2 us]",
+	                                                 "Laser delay after the event window marker in 5 ns ticks [0-65535, Default := 0]"},
+	                        std::vector<std::string>{"Status"},
+	                        1);
+
 	registerFEMacroFunction(
 	    "Setup for ADCs Data Taking",
 	    static_cast<FEVInterface::frontEndMacroFunction_t>(&ROCCalorimeterInterface::SetupForADCsDataTaking),
@@ -1307,11 +1318,31 @@ void ROCCalorimeterInterface::configure(void) try {
 	SetBoardVoltages(true);
 	SetBoardVoltages(true);
 
-	writeRegister(ROC_ADDRESS_MASK_A, 1023);
-	writeRegister(ROC_ADDRESS_MASK_B, 1023);
+	writeRegister(ROC_ADDRESS_MASK_A, boardConfig_.rocMaskA());
+	writeRegister(ROC_ADDRESS_MASK_B, boardConfig_.rocMaskB());
+
+	// Laser pulse: written on the laser board only, the other ROCs keep the reset value (master 0)
+	if(boardConfig_.boardID == LASER_BOARD_ID) {
+		if(readRegister(ROC_ADDRESS_FW_VERSION) < 0x0105) {
+			__FE_COUT_WARN__ << "Laser board " << LASER_BOARD_ID << ": ROC firmware older than 1.5, laser pulse not configured" << __E__;
+		} else {
+			writeRegister(ROC_ADDRESS_LASER_MASTER, 1);
+			writeRegister(ROC_ADDRESS_LASER_SOURCE, 1);
+			writeRegister(ROC_ADDRESS_LASER_PRESCALE, LASER_PRESCALE);
+			const uint16_t masterRead   = readRegister(ROC_ADDRESS_LASER_MASTER) & 0x1;
+			const uint16_t sourceRead   = readRegister(ROC_ADDRESS_LASER_SOURCE) & 0x1;
+			const uint16_t prescaleRead = readRegister(ROC_ADDRESS_LASER_PRESCALE);
+			if(masterRead != 1 || sourceRead != 1 || prescaleRead != LASER_PRESCALE)
+				__FE_COUT_WARN__ << "Laser board " << LASER_BOARD_ID << ": read-back master " << masterRead << " source " << sourceRead << " prescale " << prescaleRead
+				                 << " differs from 1 1 " << LASER_PRESCALE << __E__;
+			else
+				__COUT_INFO__ << "Laser board " << LASER_BOARD_ID << ": laser every " << LASER_PRESCALE << " event windows (" << LASER_RATE_HZ << " Hz)" << __E__;
+		}
+	}
 
 	// Set long waveforms
-	writeRegister(ROC_ADDRESS_HIT_LENGTH, 60);
+	// writeRegister(ROC_ADDRESS_HIT_LENGTH, 60);
+	writeRegister(ROC_ADDRESS_HIT_LENGTH, 4);
 
 	// Turn off busy
 	// writeRegister(ROC_ADDRESS_MZB_BUSY, 1);
@@ -2461,8 +2492,7 @@ void ROCCalorimeterInterface::SetBoardVoltages(bool hvonoff, int boardID, std::s
 		float vbias[20];
 
 		for(int ichan = 0; ichan < 20; ichan++) {
-			const bool channelIsGood = (boardConfig_.channels[ichan].channelStatus == "good");
-			vbias[ichan]             = channelIsGood ? boardConfig_.channels[ichan].voltage : 0.0f;
+			vbias[ichan] = boardConfig_.channels[ichan].isMasked() ? 0.0f : boardConfig_.channels[ichan].voltage;
 
 			__COUT_INFO__ << "Board " << boardID << " ch " << ichan << " voltage " << vbias[ichan] << " requested " << boardConfig_.channels[ichan].voltage << " status "
 			              << boardConfig_.channels[ichan].channelStatus << " type " << boardConfig_.channels[ichan].sensorType << __E__;
@@ -2659,6 +2689,91 @@ void ROCCalorimeterInterface::SetupForMuLifetimeRun(__ARGS__) {
 	__COUT_INFO__ << os.str() << __E__;
 	__SET_ARG_OUT__("Status", os.str());
 }  // end SetupForMuLifetimeRun()
+
+//==================================================================================================
+
+// Laser pulse on the EVM_CALO pin (laser_pulse_ctrl, registers 155-157). From firmware 1.16 also the pulse length (172),
+// the delay from the event window marker (173) and the count of pulses emitted (174); before 1.16 the pulse is 100 ns
+// with fixed delay. The firmware takes the values as static: change them with the run stopped.
+void ROCCalorimeterInterface::SetLaserTrigger(__ARGS__) {
+	const bool     readOnly = __GET_ARG_IN__("Only read, write nothing? [bool, Default := 0]", bool, 0);
+	const bool     master   = __GET_ARG_IN__("Laser master: this ROC drives the laser pulse [bool, Default := 0]", bool, 0);
+	const uint32_t source   = __GET_ARG_IN__("Laser source: 0 = heartbeat EVT_MODE[16], 1 = EW tag prescale [Default := 0]", uint32_t, 0);
+	const uint32_t prescale = __GET_ARG_IN__("Laser prescale N: pulse when EW tag mod N = 0, 0 = never [0-65535, Default := 0]", uint32_t, 0);
+	const uint32_t width    = __GET_ARG_IN__("Laser width in 5 ns ticks: 0 counts as 1, above 2000 as 2000 = 10 us [Default := 400 = 2 us]", uint32_t, 400);
+	const uint32_t delay    = __GET_ARG_IN__("Laser delay after the event window marker in 5 ns ticks [0-65535, Default := 0]", uint32_t, 0);
+
+	std::stringstream os;
+	os << "Laser trigger on board " << boardConfig_.boardID << "\n";
+
+	const uint16_t version = readRegister(ROC_ADDRESS_FW_VERSION);
+	if(version < 0x0105) {
+		os << "Laser registers need ROC firmware 1.5 or later; this board has " << ((version >> 8) & 0xFF) << "." << (version & 0xFF) << ": nothing done\n";
+	} else if(!readOnly && (source > 1 || prescale > 0xFFFF || width > 0xFFFF || delay > 0xFFFF)) {
+		os << "Source must be 0 or 1, prescale, width and delay 0-65535: nothing written\n";
+	} else {
+		const bool hasWidth = version >= 0x0110;
+		if(!readOnly) {
+			writeRegister(ROC_ADDRESS_LASER_MASTER, master ? 1 : 0);
+			writeRegister(ROC_ADDRESS_LASER_SOURCE, source);
+			writeRegister(ROC_ADDRESS_LASER_PRESCALE, prescale);
+			if(hasWidth) {
+				writeRegister(ROC_ADDRESS_LASER_PULSE_WIDTH, width);
+				writeRegister(ROC_ADDRESS_LASER_PULSE_DELAY, delay);
+			}
+		}
+		const uint16_t masterRead   = readRegister(ROC_ADDRESS_LASER_MASTER) & 0x1;
+		const uint16_t sourceRead   = readRegister(ROC_ADDRESS_LASER_SOURCE) & 0x1;
+		const uint16_t prescaleRead = readRegister(ROC_ADDRESS_LASER_PRESCALE);
+
+		os << "master   (155)  read " << masterRead;
+		if(!readOnly)
+			os << "  (written " << (master ? 1 : 0) << ")";
+		os << "\nsource   (156)  read " << sourceRead;
+		if(!readOnly)
+			os << "  (written " << source << ")";
+		os << "\nprescale (157)  read " << prescaleRead;
+		if(!readOnly)
+			os << "  (written " << prescale << ")";
+		os << "\n";
+		bool mismatch = masterRead != (master ? 1 : 0) || sourceRead != source || prescaleRead != prescale;
+
+		if(hasWidth) {
+			const uint16_t widthRead = readRegister(ROC_ADDRESS_LASER_PULSE_WIDTH);
+			const uint16_t delayRead = readRegister(ROC_ADDRESS_LASER_PULSE_DELAY);
+			const uint16_t countRead = readRegister(ROC_ADDRESS_LASER_PULSE_COUNT);
+			const uint32_t widthTicks = std::min<uint32_t>(std::max<uint32_t>(widthRead, 1), 2000);
+			os << "width    (172)  read " << widthRead;
+			if(!readOnly)
+				os << "  (written " << width << ")";
+			os << "  -> pulse " << widthTicks * 5 << " ns\n";
+			os << "delay    (173)  read " << delayRead;
+			if(!readOnly)
+				os << "  (written " << delay << ")";
+			os << "  -> pulse starts " << (static_cast<uint32_t>(delayRead) + 1) * 5 << " ns after the marker\n";
+			os << "count    (174)  read " << countRead << "  (pulses emitted since power-up, 16 bit, wraps)\n";
+			mismatch = mismatch || widthRead != width || delayRead != delay;
+		} else {
+			os << "Width, delay and count need ROC firmware 1.16 or later; this board has " << ((version >> 8) & 0xFF) << "." << (version & 0xFF)
+			   << ": pulse 100 ns, width and delay not written\n";
+		}
+
+		if(!readOnly && mismatch)
+			os << "ERROR: read-back differs from the written values\n";
+
+		if(masterRead == 0)
+			os << "This ROC does not drive the laser (EVM_CALO stays low)\n";
+		else if(sourceRead == 0)
+			os << "This ROC fires the laser in the windows whose heartbeat has EVT_MODE[16] set (CFO run plan)\n";
+		else if(prescaleRead == 0)
+			os << "WARNING: source = prescale with N = 0: the laser never fires\n";
+		else
+			os << "This ROC fires the laser when the EW tag is a multiple of " << prescaleRead << "\n";
+	}
+
+	__COUT_INFO__ << os.str() << __E__;
+	__SET_ARG_OUT__("Status", os.str());
+}  // end SetLaserTrigger()
 
 //==================================================================================================
 

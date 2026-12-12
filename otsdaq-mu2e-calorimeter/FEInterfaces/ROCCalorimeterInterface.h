@@ -87,6 +87,15 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 
 		ROC_ADDRESS_HIT_LENGTH               = 154,
 
+        // laser pulse on the EVM_CALO pin (laser_pulse_ctrl); firmware 1.5 and later
+        ROC_ADDRESS_LASER_MASTER             = 155,  // bit 0: 1 = this ROC drives the laser
+        ROC_ADDRESS_LASER_SOURCE             = 156,  // bit 0: 0 = heartbeat EVT_MODE[16], 1 = EW tag prescale
+        ROC_ADDRESS_LASER_PRESCALE           = 157,  // laser window when EW tag mod N = 0, 0 = never
+        // laser pulse length, delay and counter; firmware 1.16 and later
+        ROC_ADDRESS_LASER_PULSE_WIDTH        = 172,  // pulse length in 5 ns ticks, 0 counts as 1, above 2000 as 2000 (10 us); reset 400
+        ROC_ADDRESS_LASER_PULSE_DELAY        = 173,  // pulse starts DELAY + 1 ticks (5 ns) after the event window marker; reset 0
+        ROC_ADDRESS_LASER_PULSE_COUNT        = 174,  // read only: pulses emitted, 16 bit, wraps
+
         ROC_ADDRESS_CHTYPE_0                 = 160,  // channel type -> DET field of the hits, 2 bits/channel: ch 0-7
         ROC_ADDRESS_CHTYPE_1                 = 161,  //   ch 8-15
         ROC_ADDRESS_CHTYPE_2                 = 162,  //   ch 16-19 (bits 7:0); firmware 1.7 and later
@@ -189,6 +198,7 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 	void SetADCsThresholds(int offset);
 	void SetChannelTypes();  // sensorType of the 20 channels into the DET field of the hits (registers 160-162)
 	void SetupForMuLifetimeRun(__ARGS__);
+	void SetLaserTrigger(__ARGS__);  // registers 155-157
 	bool SetHitLengths(const uint16_t minLength[4], const uint16_t maxLength[4], std::ostream& os);  // registers 158-168
 
 	void        ReadVoltagesFromDB(__ARGS__);
@@ -215,6 +225,13 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 	static constexpr int MAX_BOARD_ID    = 160;  // Maximum valid board ID for calorimeter DIRACs, see also CaloConst::_nDIRAC from Offline/DataProducts/inc/CaloConst.hh
 	static constexpr int INVALID_BOARDID = 9999;
 
+	// Laser pulse set at configure, on the laser board only: prescale of the EW tag (source 1)
+	static constexpr uint16_t LASER_BOARD_ID   = 160;     // DIRAC that drives the laser (EVM_CALO)
+	static constexpr double   LASER_RATE_HZ    = 2.0;
+	static constexpr double   EVENT_WINDOW_SEC = 100e-6;  // CFO event window period (10 kHz)
+	static constexpr uint16_t LASER_PRESCALE   = static_cast<uint16_t>(1.0 / (LASER_RATE_HZ * EVENT_WINDOW_SEC) + 0.5);  // 5000
+	static_assert(LASER_PRESCALE > 0, "laser prescale must be > 0");
+
 	struct CaloChannelConfig
 	{
 		float       voltage       = 0.0f;
@@ -223,6 +240,8 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 		std::string channelStatus = "undefined";
 
 		bool isPinDiode() const { return sensorType == "PIN-DIODE"; }
+		// Channels not flagged "good" (dead, hot, undefined, ...) are masked: bias 0 and disabled in the ROC mask registers
+		bool isMasked() const { return channelStatus != "good"; }
 	};
 
 	struct CaloBoardConfig
@@ -242,6 +261,20 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 		std::string mzbCalibrationRecordUID;
 
 		std::array<CaloChannelConfig, 20> channels;
+
+		// ROC MASK_A (ch 0-9) / MASK_B (ch 10-19), bit = 1 means channel enabled
+		uint16_t rocMaskA() const { return enabledBits_(0); }
+		uint16_t rocMaskB() const { return enabledBits_(10); }
+
+	  private:
+		uint16_t enabledBits_(int firstChannel) const
+		{
+			uint16_t mask = 0;
+			for(int i = 0; i < 10; ++i)
+				if(!channels[firstChannel + i].isMasked())
+					mask |= (1 << i);
+			return mask;
+		}
 	};
 
 	void updateBoardIdFromSerial_();
