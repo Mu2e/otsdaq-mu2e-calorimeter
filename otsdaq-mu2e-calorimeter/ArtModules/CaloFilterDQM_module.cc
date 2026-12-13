@@ -80,6 +80,7 @@ class CaloFilterDQM : public art::EDFilter {
 
 	// Totals
 	size_t nEvents;
+	size_t nEventsWithoutCaloDTCs_ = 0;
 	size_t nTotalCaloHits;
 	size_t nTotalGoodHits;
 	size_t nTotalBadHits;
@@ -244,7 +245,15 @@ bool mu2e::CaloFilterDQM::filter(art::Event& event) {
 	TLOG(TLVL_DEBUG + 6) << "[CaloFilterDQM::filter] found " << nEventCaloHits << " calo hits in event " << (int)eventNumber;
 
 	if(nCaloDTCs == 0) {
-		TLOG(TLVL_WARNING) << "[CaloFilterDQM::filter] found no calo DTCs in event " << (int)eventNumber << "!";
+		// This is true for every event of a run without the calorimeter (e.g. a CRV-only run), so only
+		// warn for the first event and then once every 100000 events. The others are at debug level.
+		++nEventsWithoutCaloDTCs_;
+		if(nEventsWithoutCaloDTCs_ == 1 || nEventsWithoutCaloDTCs_ % 100000 == 0) {
+			TLOG(TLVL_WARNING) << "[CaloFilterDQM::filter] found no calo DTCs in event " << (int)eventNumber << "! This is event number "
+			                   << nEventsWithoutCaloDTCs_ << " without calo DTCs (the warning repeats every 100000 such events).";
+		} else {
+			TLOG(TLVL_DEBUG + 6) << "[CaloFilterDQM::filter] found no calo DTCs in event " << (int)eventNumber << "!";
+		}
 	}
 
 	return failedEvent;
