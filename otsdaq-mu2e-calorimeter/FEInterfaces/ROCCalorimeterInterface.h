@@ -198,7 +198,7 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 	void SetADCsThresholds(int offset);
 	void SetChannelTypes();  // sensorType of the 20 channels into the DET field of the hits (registers 160-162)
 	void SetupForMuLifetimeRun(__ARGS__);
-	void SetLaserTrigger(__ARGS__);  // registers 155-157
+	void SetLaserTrigger(__ARGS__);                                                                  // registers 155-157
 	bool SetHitLengths(const uint16_t minLength[4], const uint16_t maxLength[4], std::ostream& os);  // registers 158-168
 
 	void        ReadVoltagesFromDB(__ARGS__);
@@ -226,9 +226,9 @@ class ROCCalorimeterInterface : public ROCPolarFireCoreInterface
 	static constexpr int INVALID_BOARDID = 9999;
 
 	// Laser pulse set at configure, on the laser board only: prescale of the EW tag (source 1)
-	static constexpr uint16_t LASER_BOARD_ID   = 160;     // DIRAC that drives the laser (EVM_CALO)
+	static constexpr uint16_t LASER_BOARD_ID   = 160;  // DIRAC that drives the laser (EVM_CALO)
 	static constexpr double   LASER_RATE_HZ    = 2.0;
-	static constexpr double   EVENT_WINDOW_SEC = 100e-6;  // CFO event window period (10 kHz)
+	static constexpr double   EVENT_WINDOW_SEC = 100e-6;                                                                 // CFO event window period (10 kHz)
 	static constexpr uint16_t LASER_PRESCALE   = static_cast<uint16_t>(1.0 / (LASER_RATE_HZ * EVENT_WINDOW_SEC) + 0.5);  // 5000
 	static_assert(LASER_PRESCALE > 0, "laser prescale must be > 0");
 

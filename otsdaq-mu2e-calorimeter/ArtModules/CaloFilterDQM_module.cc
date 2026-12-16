@@ -249,8 +249,8 @@ bool mu2e::CaloFilterDQM::filter(art::Event& event) {
 		// warn for the first event and then once every 100000 events. The others are at debug level.
 		++nEventsWithoutCaloDTCs_;
 		if(nEventsWithoutCaloDTCs_ == 1 || nEventsWithoutCaloDTCs_ % 100000 == 0) {
-			TLOG(TLVL_WARNING) << "[CaloFilterDQM::filter] found no calo DTCs in event " << (int)eventNumber << "! This is event number "
-			                   << nEventsWithoutCaloDTCs_ << " without calo DTCs (the warning repeats every 100000 such events).";
+			TLOG(TLVL_WARNING) << "[CaloFilterDQM::filter] found no calo DTCs in event " << (int)eventNumber << "! This is event number " << nEventsWithoutCaloDTCs_
+			                   << " without calo DTCs (the warning repeats every 100000 such events).";
 		} else {
 			TLOG(TLVL_DEBUG + 6) << "[CaloFilterDQM::filter] found no calo DTCs in event " << (int)eventNumber << "!";
 		}

@@ -1333,8 +1333,8 @@ void ROCCalorimeterInterface::configure(void) try {
 			const uint16_t sourceRead   = readRegister(ROC_ADDRESS_LASER_SOURCE) & 0x1;
 			const uint16_t prescaleRead = readRegister(ROC_ADDRESS_LASER_PRESCALE);
 			if(masterRead != 1 || sourceRead != 1 || prescaleRead != LASER_PRESCALE)
-				__FE_COUT_WARN__ << "Laser board " << LASER_BOARD_ID << ": read-back master " << masterRead << " source " << sourceRead << " prescale " << prescaleRead
-				                 << " differs from 1 1 " << LASER_PRESCALE << __E__;
+				__FE_COUT_WARN__ << "Laser board " << LASER_BOARD_ID << ": read-back master " << masterRead << " source " << sourceRead << " prescale " << prescaleRead << " differs from 1 1 "
+				                 << LASER_PRESCALE << __E__;
 			else
 				__COUT_INFO__ << "Laser board " << LASER_BOARD_ID << ": laser every " << LASER_PRESCALE << " event windows (" << LASER_RATE_HZ << " Hz)" << __E__;
 		}
@@ -2739,9 +2739,9 @@ void ROCCalorimeterInterface::SetLaserTrigger(__ARGS__) {
 		bool mismatch = masterRead != (master ? 1 : 0) || sourceRead != source || prescaleRead != prescale;
 
 		if(hasWidth) {
-			const uint16_t widthRead = readRegister(ROC_ADDRESS_LASER_PULSE_WIDTH);
-			const uint16_t delayRead = readRegister(ROC_ADDRESS_LASER_PULSE_DELAY);
-			const uint16_t countRead = readRegister(ROC_ADDRESS_LASER_PULSE_COUNT);
+			const uint16_t widthRead  = readRegister(ROC_ADDRESS_LASER_PULSE_WIDTH);
+			const uint16_t delayRead  = readRegister(ROC_ADDRESS_LASER_PULSE_DELAY);
+			const uint16_t countRead  = readRegister(ROC_ADDRESS_LASER_PULSE_COUNT);
 			const uint32_t widthTicks = std::min<uint32_t>(std::max<uint32_t>(widthRead, 1), 2000);
 			os << "width    (172)  read " << widthRead;
 			if(!readOnly)
@@ -2754,8 +2754,7 @@ void ROCCalorimeterInterface::SetLaserTrigger(__ARGS__) {
 			os << "count    (174)  read " << countRead << "  (pulses emitted since power-up, 16 bit, wraps)\n";
 			mismatch = mismatch || widthRead != width || delayRead != delay;
 		} else {
-			os << "Width, delay and count need ROC firmware 1.16 or later; this board has " << ((version >> 8) & 0xFF) << "." << (version & 0xFF)
-			   << ": pulse 100 ns, width and delay not written\n";
+			os << "Width, delay and count need ROC firmware 1.16 or later; this board has " << ((version >> 8) & 0xFF) << "." << (version & 0xFF) << ": pulse 100 ns, width and delay not written\n";
 		}
 
 		if(!readOnly && mismatch)
