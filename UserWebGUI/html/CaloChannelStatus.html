@@ -1417,6 +1417,16 @@
 				var snapshot = buildCsvSnapshot();
 				offerCsvExport(snapshot, function(csvResult)
 				{
+					//Set an explicit table comment. Without this the new version
+					//would inherit the previous version's comment verbatim, and
+					//CaloConfiguration reads its "[CaloFile:<name>]" marker to
+					//display the active file -- so a stale marker would show the
+					//wrong file. If a CSV was written, point the marker at it;
+					//otherwise state that the version came from this GUI.
+					var comment = makeTableComment(changes, csvResult);
+					for (var mi = 0; mi < modifiedTables.length; ++mi)
+						modifiedTables[mi].tableComment = comment;
+
 					setStatus("Saving table version and activating group(s) ...", "info");
 					ConfigurationAPI.saveModifiedTables(modifiedTables,
 						function(savedTables, savedGroups, savedAliases)
@@ -1447,6 +1457,27 @@
 				Debug.log(msg, Debug.HIGH_PRIORITY);
 				setStatus(msg + "  Your pending changes are still shown; fix the problem and retry.", "error");
 			}
+		}
+
+
+		///////////////////////////////////////////////////////////////////////////
+		// Table comment for versions saved by this GUI.
+		//   with CSV:    "CaloChannelStatus GUI: 3 channel change(s) on 2 board(s) [CaloFile:<name>.csv]"
+		//   without CSV: "CaloChannelStatus GUI: 3 channel change(s) on 2 board(s) (no CSV written)"
+		// The "[CaloFile:...]" marker is the one CaloConfiguration parses to
+		// show the active file name (see CALO_FILE_COMMENT_MARKER_RE_ there).
+		///////////////////////////////////////////////////////////////////////////
+		function makeTableComment(changes, csvFileName)
+		{
+			var nCells = 0;
+			for (var i = 0; i < changes.length; ++i) nCells += changes[i].cells.length;
+			var s = "CaloChannelStatus GUI: " + nCells + " channel change(s) on " +
+				changes.length + " board(s)";
+			if (csvFileName)
+				s += " [CaloFile:" + csvFileName.replace(/[\[\]]/g, "") + "]";
+			else
+				s += " (no CSV written)";
+			return s;
 		}
 
 
